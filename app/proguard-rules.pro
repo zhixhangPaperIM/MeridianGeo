@@ -1,0 +1,2 @@
+-keep class io.meridian.geotz.core.privilege.ShizukuUserService { *; }
+-keep class io.meridian.geotz.core.privilege.IPrivilegedBridge** { *; }

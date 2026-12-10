@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">时境</string>
+    <string name="qs_tile_label">时境同步</string>
+    <string name="notif_channel_name">时境定位与时区同步</string>
+    <string name="notif_channel_desc">维持模拟定位锚点，并在开启后台监听时随网络与 IP 变化自动同步。</string>
+    <string name="notif_title_active">时境运行中 · %1$s</string>
+    <string name="notif_body_active">%1$s · %2$s</string>
+    <string name="notif_action_sync">立即同步</string>
+    <string name="notif_action_restore">停止还原</string>
+</resources>

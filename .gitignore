@@ -1,0 +1,35 @@
+# Android / Gradle
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+bin/
+gen/
+out/
+build/
+app/build/
+.gradle/
+.kotlin/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Local environment & signing
+local.properties
+*.jks
+*.keystore
+!debug.keystore
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# OS / Misc
+.DS_Store
+Thumbs.db
+*.hprof
+*.log

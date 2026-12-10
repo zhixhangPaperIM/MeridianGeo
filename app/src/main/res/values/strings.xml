@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meridian</string>
+    <string name="qs_tile_label">Meridian Sync</string>
+    <string name="notif_channel_name">Meridian Location &amp; Time Sync</string>
+    <string name="notif_channel_desc">Maintains simulated GPS anchor and automatic IP-triggered location/timezone sync.</string>
+    <string name="notif_title_active">Meridian Active · %1$s</string>
+    <string name="notif_body_active">%1$s · %2$s</string>
+    <string name="notif_action_sync">Sync IP</string>
+    <string name="notif_action_restore">Restore</string>
+</resources>
