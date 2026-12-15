@@ -2,8 +2,10 @@ package io.meridian.geotz.core.storage
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.meridian.geotz.core.model.ActiveMockState
@@ -18,7 +20,10 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
-private val Context.meridianDataStore: DataStore<Preferences> by preferencesDataStore(name = "meridian_store")
+private val Context.meridianDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "meridian_store",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 class MeridianStore(private val context: Context) {
 
@@ -36,7 +41,7 @@ class MeridianStore(private val context: Context) {
 
     private val safePreferences: Flow<Preferences> = context.meridianDataStore.data
         .catch { e ->
-            if (e is IOException) emit(androidx.datastore.preferences.core.emptyPreferences())
+            if (e is IOException) emit(emptyPreferences())
             else throw e
         }
 
