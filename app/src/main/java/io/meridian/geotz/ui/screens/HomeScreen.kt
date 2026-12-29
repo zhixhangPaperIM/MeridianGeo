@@ -228,7 +228,7 @@ fun HomeScreen(
                                 append(state.displayCity)
                                 if (state.displayCountry.isNotBlank() && state.displayCountry != state.displayCity) {
                                     append(" · ")
-                                    append(state.displayCountry)
+                                    append(state.displayCountryCode.ifBlank { state.displayCountry })
                                 }
                             }
                             Text(
@@ -310,7 +310,7 @@ fun HomeScreen(
                         TelemetryCell(
                             modifier = Modifier.weight(1f),
                             label = if (isChinese) "目标时区" else "Target TZ",
-                            value = "${state.displayTimezoneId.substringAfterLast('/')} · $utcOffset"
+                            value = "${state.displayTimezoneId.substringAfterLast('/').replace('_', ' ')} · $utcOffset"
                         )
                         TelemetryCell(
                             modifier = Modifier.weight(1f),
@@ -343,7 +343,7 @@ fun HomeScreen(
                             val rawIsp = ipInfo.isp.ifBlank { ipInfo.providerName }
                                 .substringBefore(',')
                                 .trim()
-                            val shortIsp = if (rawIsp.length > 8) rawIsp.take(8).trimEnd() + "…" else rawIsp
+                            val shortIsp = if (rawIsp.length > 12) rawIsp.take(12).trimEnd() + "…" else rawIsp
                             "$shortIsp · ${ipInfo.latencyMs}ms"
                         } else {
                             "—"
