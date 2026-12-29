@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -48,7 +50,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,13 +64,11 @@ import io.meridian.geotz.core.model.SyncHistoryItem
 import io.meridian.geotz.core.privilege.TimezoneSanitizer
 import io.meridian.geotz.ui.MeridianUiState
 import io.meridian.geotz.ui.theme.GlassCard
-import io.meridian.geotz.ui.theme.GlassPill
 import io.meridian.geotz.ui.theme.LocalAtmospherePalette
 import io.meridian.geotz.ui.theme.TabularText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.UUID
 
 private fun starterPresets(isChinese: Boolean): List<SavedPlace> = listOf(
     SavedPlace(
@@ -146,9 +149,10 @@ fun VaultScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 108.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Row(
@@ -159,10 +163,12 @@ fun VaultScreen(
                 Text(
                     text = if (isChinese) "足迹" else "Vault",
                     color = palette.textPrimary,
-                    fontSize = 24.sp,
+                    modifier = Modifier.semantics { heading() },
+                    fontSize = 32.sp,
+                    lineHeight = 40.sp,
                     fontWeight = FontWeight.Bold
                 )
-                GlassPill(
+                TextButton(
                     onClick = {
                         onSavePlace(
                             state.displayCity,
@@ -176,20 +182,19 @@ fun VaultScreen(
                     }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             Icons.Rounded.BookmarkAdd,
                             contentDescription = null,
                             tint = palette.accentPrimary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (isChinese) "收藏当前" else "Bookmark Current",
+                            text = if (isChinese) "收藏当前" else "Save current",
                             color = palette.textPrimary,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -221,11 +226,13 @@ fun VaultScreen(
                                     else Color.Transparent
                                 )
                                 .clickable { subTab = idx }
-                                .padding(vertical = 10.dp),
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
+                                textAlign = TextAlign.Center,
                                 color = if (selected) palette.accentPrimary else palette.textSecondary,
                                 fontSize = 13.sp,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
@@ -241,10 +248,12 @@ fun VaultScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = if (isChinese) "快捷全球体验预设（点击直达）" else "Quick Global Presets (Tap to Apply)",
-                        color = palette.textSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
+                        text = if (isChinese) "全球城市 · 点击应用" else "World cities · Tap to apply",
+                        modifier = Modifier.semantics { heading() },
+                        color = palette.textPrimary,
+                        fontSize = 18.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Row(
                         modifier = Modifier
@@ -261,18 +270,18 @@ fun VaultScreen(
                                 cornerRadius = 18.dp,
                                 onClick = { onApplyPlace(preset) }
                             ) {
-                                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                                     Text(
                                         text = preset.city,
                                         color = palette.textPrimary,
-                                        fontSize = 13.5.sp,
+                                        fontSize = 15.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     TabularText(
                                         text = "$localTime · ${TimezoneSanitizer.formatUtcOffset(preset.timezoneId)}",
                                         color = palette.accentPrimary,
-                                        fontSize = 11.5.sp
+                                        fontSize = 13.sp
                                     )
                                 }
                             }
@@ -298,7 +307,7 @@ fun VaultScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = if (isChinese) "暂无自定义收藏" else "No Custom Presets Yet",
+                                text = if (isChinese) "暂无自定义收藏" else "No saved places yet",
                                 color = palette.textPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -308,15 +317,27 @@ fun VaultScreen(
                                 text = if (isChinese) {
                                     "可在主页或全屏地图中点击书签图标收藏任意坐标，或上方一键体验全球城市。"
                                 } else {
-                                    "Bookmark any IP anchor or map-picked point from Home, or tap a global city above."
+                                    "Save your current location here, or bookmark a point on the map from Home."
                                 },
                                 color = palette.textSecondary,
-                                fontSize = 12.5.sp
+                                fontSize = 13.sp,
+                                lineHeight = 20.sp,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
                 }
             } else {
+                item {
+                    Text(
+                        text = if (isChinese) "我的收藏" else "Saved places",
+                        modifier = Modifier.semantics { heading() },
+                        color = palette.textPrimary,
+                        fontSize = 18.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
                 items(state.savedPlaces, key = { it.id }) { place ->
                     val solar = SolarAtmosphere.calculateSolarState(
                         place.latitude,
@@ -335,7 +356,7 @@ fun VaultScreen(
                         SolarPhase.MIDNIGHT -> Color(0xFF64748B)
                     }
 
-                    GlassCard(cornerRadius = 22.dp, elevated = true) {
+                    GlassCard(cornerRadius = 22.dp) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -343,7 +364,7 @@ fun VaultScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).padding(end = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Box(
@@ -357,15 +378,15 @@ fun VaultScreen(
                                         Text(
                                             text = place.name,
                                             color = palette.textPrimary,
-                                            fontSize = 15.5.sp,
+                                            fontSize = 17.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = "${place.timezoneId} · ${TimezoneSanitizer.formatUtcOffset(place.timezoneId)}",
                                             color = palette.textSecondary,
-                                            fontSize = 11.5.sp
+                                            fontSize = 13.sp
                                         )
                                     }
                                 }
@@ -374,65 +395,59 @@ fun VaultScreen(
                                     text = localClock,
                                     color = palette.accentPrimary,
                                     fontSize = 22.sp,
-                                    fontWeight = FontWeight.Light
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
+                            TabularText(
+                                text = "%.4f°, %.4f°".format(place.latitude, place.longitude),
+                                color = palette.textSecondary,
+                                fontSize = 13.sp,
+                                maxLines = 2
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
                             ) {
-                                TabularText(
-                                    text = "%.4f°, %.4f°".format(place.latitude, place.longitude),
-                                    color = palette.textSecondary,
-                                    fontSize = 12.sp
-                                )
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                IconButton(onClick = { renameTarget = place }) {
+                                    Icon(
+                                        Icons.Rounded.Edit,
+                                        contentDescription = if (isChinese) "重命名" else "Rename",
+                                        tint = palette.textSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                IconButton(onClick = { onDeletePlace(place.id) }) {
+                                    Icon(
+                                        Icons.Rounded.DeleteOutline,
+                                        contentDescription = if (isChinese) "删除" else "Delete",
+                                        tint = palette.dangerColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { onApplyPlace(place) }
                                 ) {
-                                    IconButton(onClick = { renameTarget = place }) {
-                                        Icon(
-                                            Icons.Rounded.Edit,
-                                            contentDescription = "Rename",
-                                            tint = palette.textSecondary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    IconButton(onClick = { onDeletePlace(place.id) }) {
-                                        Icon(
-                                            Icons.Rounded.DeleteOutline,
-                                            contentDescription = "Delete",
-                                            tint = palette.dangerColor,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    GlassPill(
-                                        containerColor = palette.accentPrimary.copy(alpha = 0.2f),
-                                        onClick = { onApplyPlace(place) }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                Icons.Rounded.PlayArrow,
-                                                contentDescription = null,
-                                                tint = palette.accentPrimary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(3.dp))
-                                            Text(
-                                                text = if (isChinese) "应用" else "Apply",
-                                                color = palette.accentPrimary,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
+                                        Icon(
+                                            Icons.Rounded.PlayArrow,
+                                            contentDescription = null,
+                                            tint = palette.accentPrimary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text(
+                                            text = if (isChinese) "应用" else "Apply",
+                                            color = palette.accentPrimary,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
                                     }
                                 }
                             }
@@ -449,15 +464,18 @@ fun VaultScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (isChinese) "最近同步记录" else "Recent Sync Events",
-                            color = palette.textSecondary,
-                            fontSize = 12.sp
+                            text = if (isChinese) "最近同步记录" else "Recent syncs",
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                            color = palette.textPrimary,
+                            fontSize = 18.sp,
+                            lineHeight = 24.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                         TextButton(onClick = onClearHistory) {
                             Text(
                                 text = if (isChinese) "清空历史" else "Clear All",
                                 color = palette.dangerColor,
-                                fontSize = 12.sp
+                                fontSize = 13.sp
                             )
                         }
                     }
@@ -495,32 +513,27 @@ fun VaultScreen(
                         .atZone(ZoneId.systemDefault())
                         .format(histFormatter)
                     GlassCard(cornerRadius = 20.dp) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        Column(modifier = Modifier.padding(16.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                     Text(
                                         text = "${item.city}${if (item.country.isNotBlank()) " · ${item.country}" else ""}",
                                         color = palette.textPrimary,
-                                        fontSize = 14.5.sp,
+                                        fontSize = 17.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
-                                    )
-                                    TabularText(
-                                        text = "${item.ip} · ${item.timezoneId}",
-                                        color = palette.textSecondary,
-                                        fontSize = 12.sp
                                     )
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     TabularText(
                                         text = ts,
                                         color = palette.textSecondary,
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -534,59 +547,63 @@ fun VaultScreen(
                                         Text(
                                             text = item.privilegeMode.name,
                                             color = palette.textSecondary,
-                                            fontSize = 10.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            TabularText(
+                                text = "${item.ip} · ${item.timezoneId}",
+                                color = palette.textSecondary,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
+                                maxLines = Int.MAX_VALUE
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            TabularText(
+                                text = "%.4f°, %.4f°".format(item.latitude, item.longitude),
+                                color = palette.textSecondary,
+                                fontSize = 13.sp,
+                                maxLines = 2
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                             ) {
-                                TabularText(
-                                    text = "%.4f°, %.4f°".format(item.latitude, item.longitude),
-                                    color = palette.textSecondary,
-                                    fontSize = 11.5.sp
-                                )
-
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    GlassPill(
-                                        onClick = {
-                                            onSavePlace(
-                                                item.city,
-                                                item.latitude,
-                                                item.longitude,
-                                                item.city,
-                                                item.country,
-                                                item.countryCode,
-                                                item.timezoneId
-                                            )
-                                        }
-                                    ) {
-                                        Text(
-                                            text = if (isChinese) "收藏" else "Save",
-                                            color = palette.textPrimary,
-                                            fontSize = 11.5.sp,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                TextButton(
+                                    onClick = {
+                                        onSavePlace(
+                                            item.city,
+                                            item.latitude,
+                                            item.longitude,
+                                            item.city,
+                                            item.country,
+                                            item.countryCode,
+                                            item.timezoneId
                                         )
                                     }
-                                    GlassPill(
-                                        containerColor = palette.accentPrimary.copy(alpha = 0.2f),
-                                        onClick = { onApplyHistory(item) }
-                                    ) {
-                                        Text(
-                                            text = if (isChinese) "复用" else "Apply",
-                                            color = palette.accentPrimary,
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                        )
-                                    }
+                                ) {
+                                    Text(
+                                        text = if (isChinese) "收藏" else "Save",
+                                        color = palette.textPrimary,
+                                        fontSize = 13.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { onApplyHistory(item) }
+                                ) {
+                                    Text(
+                                        text = if (isChinese) "复用" else "Apply",
+                                        color = palette.accentPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
                             }
                         }

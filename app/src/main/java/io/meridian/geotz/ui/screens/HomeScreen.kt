@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -52,7 +55,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -141,9 +146,10 @@ fun HomeScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // 1. Top Status Bar
         item {
@@ -152,29 +158,31 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PulseDot(
-                        color = if (state.serviceState.isRunning) palette.positiveColor else palette.accentPrimary,
-                        active = state.serviceState.isRunning
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                Column(Modifier.weight(1f)) {
                     Text(
                         text = if (isChinese) "时境" else "Meridian",
                         color = palette.textPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 32.sp,
+                        lineHeight = 40.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.8).sp
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = when {
-                            state.serviceState.isSyncing -> if (isChinese) "同步中..." else "Syncing..."
-                            state.serviceState.isRunning -> if (isChinese) "守护中" else "Active"
-                            else -> if (isChinese) "待命" else "Standby"
-                        },
-                        color = if (state.serviceState.isRunning) palette.positiveColor else palette.textSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PulseDot(
+                            color = if (state.serviceState.isRunning) palette.positiveColor else palette.accentPrimary,
+                            active = state.serviceState.isRunning
+                        )
+                        Text(
+                            text = when {
+                                state.serviceState.isSyncing -> if (isChinese) "同步中" else "SYNCING"
+                                state.serviceState.isRunning -> if (isChinese) "守护中" else "ACTIVE"
+                                else -> if (isChinese) "待命" else "STANDBY"
+                            },
+                            color = if (state.serviceState.isRunning) palette.positiveColor else palette.textSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
 
                 Row(
@@ -202,18 +210,6 @@ fun HomeScreen(
                         }
                     }
 
-                    if (state.serviceState.isRunning) {
-                        GlassPill(onClick = onRestore) {
-                            Icon(
-                                imageVector = Icons.Rounded.Restore,
-                                contentDescription = "Restore",
-                                tint = palette.dangerColor,
-                                modifier = Modifier
-                                    .padding(7.dp)
-                                    .size(16.dp)
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -221,7 +217,7 @@ fun HomeScreen(
         // 2. Celestial Hero Clock Card
         item {
             GlassCard(cornerRadius = 24.dp, elevated = true) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -238,7 +234,7 @@ fun HomeScreen(
                             Text(
                                 text = cityTitle,
                                 color = palette.textPrimary,
-                                fontSize = 17.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -250,7 +246,7 @@ fun HomeScreen(
                                     zonedNow.format(dateFormatter)
                                 },
                                 color = palette.textSecondary,
-                                fontSize = 11.5.sp
+                                fontSize = 13.sp
                             )
                         }
 
@@ -278,38 +274,34 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
-                    ) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val width = maxWidth / LocalDensity.current.fontScale
+                        val clockSize = when {
+                            width >= 296.dp -> 48.sp
+                            width >= 244.dp -> 38.sp
+                            else -> 30.sp
+                        }
                         TabularText(
+                            modifier = Modifier.padding(bottom = if (width < 244.dp) 28.dp else 0.dp),
                             text = zonedNow.format(timeFormatter),
                             color = palette.textPrimary,
-                            fontSize = 38.sp,
+                            fontSize = clockSize,
+                            lineHeight = clockSize * 1.18f,
                             fontWeight = FontWeight.Light
                         )
-
-                        Column(horizontalAlignment = Alignment.End) {
-                            TabularText(
-                                text = "${if (solar.elevationDeg >= 0) "+" else ""}${solar.elevationDeg.roundToInt()}°",
-                                color = palette.accentPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = if (isChinese) "太阳高度角" else "Solar Elev.",
-                                color = palette.textSecondary,
-                                fontSize = 10.5.sp
-                            )
-                        }
+                        TabularText(
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp),
+                            text = (if (isChinese) "太阳高度 " else "Sun ") + "${solar.elevationDeg.roundToInt()}°",
+                            color = palette.textSecondary,
+                            fontSize = 12.sp
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
                     SolarArcIndicator(solarState = solar)
                     Spacer(modifier = Modifier.height(9.dp))
 
-                    // Telemetry 2x2 Grid
+                    androidx.compose.material3.HorizontalDivider(color = palette.textSecondary.copy(alpha = 0.16f))
+                    Spacer(Modifier.height(8.dp))
                     val ipInfo = state.displayIpInfo
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -342,7 +334,7 @@ fun HomeScreen(
                             else -> "—"
                         }
                         TelemetryCell(
-                            modifier = Modifier.weight(1.08f),
+                            modifier = Modifier.weight(1f),
                             label = if (isChinese) "当前出口 IP" else "Exit IP",
                             value = ipStr,
                             compact = ipStr.length > 16
@@ -357,11 +349,68 @@ fun HomeScreen(
                             "—"
                         }
                         TelemetryCell(
-                            modifier = Modifier.weight(0.92f),
+                            modifier = Modifier.weight(1f),
                             label = if (isChinese) "节点 / 延迟" else "Source / Ping",
                             value = ispText,
                             compact = ispText.length > 14
                         )
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val syncing = state.serviceState.isSyncing
+                Button(
+                    onClick = onSyncFromIp,
+                    enabled = !syncing,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    if (syncing) {
+                        CircularProgressIndicator(
+                            color = palette.textSecondary,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else {
+                        Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(21.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (syncing) {
+                            if (isChinese) "正在按 IP 同步…" else "Syncing by IP…"
+                        } else {
+                            if (isChinese) "按 IP 同步定位与时区" else "Sync location & time zone by IP"
+                        },
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                AnimatedVisibility(visible = state.serviceState.isRunning) {
+                    GlassPill(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        onClick = onRestore
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Restore,
+                                contentDescription = null,
+                                tint = palette.dangerColor,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isChinese) "停止并恢复定位与自动时区" else "Stop & restore GPS and auto timezone",
+                                color = palette.textPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 }
             }
@@ -424,7 +473,7 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(152.dp)
+                        .height(168.dp)
                         .clickable { showFullMap = true }
                 ) {
                     ChronoMapView(
@@ -447,14 +496,14 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .background(
                                 Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color(0x88040B18))
+                                    listOf(Color.Transparent, Color(0xAA040B18), Color(0xDE040B18))
                                 )
                             )
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             TabularText(
                                 text = "%.4f°, %.4f°".format(state.displayDriftedLat, state.displayDriftedLon),
                                 color = Color.White,
@@ -480,11 +529,11 @@ fun HomeScreen(
                                     .clickable {
                                         saveDialogCoords = state.displayLat to state.displayLon
                                     }
-                                    .padding(8.dp)
+                                    .padding(14.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.BookmarkAdd,
-                                    contentDescription = "Save Place",
+                                    contentDescription = if (isChinese) "收藏地点" else "Save place",
                                     tint = Color.White,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -494,11 +543,11 @@ fun HomeScreen(
                                     .clip(CircleShape)
                                     .background(Color(0x990F172A))
                                     .clickable { showFullMap = true }
-                                    .padding(8.dp)
+                                    .padding(14.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.OpenInFull,
-                                    contentDescription = "Expand Map",
+                                    contentDescription = if (isChinese) "展开地图" else "Expand map",
                                     tint = Color.White,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -509,7 +558,7 @@ fun HomeScreen(
             }
         }
 
-        // 5. Quick Chips + Hero CTA
+        // Quick actions
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -537,78 +586,6 @@ fun HomeScreen(
                         active = state.isProbingIp,
                         onClick = onProbeIpOnly
                     )
-                }
-
-                val ctaGradient = Brush.horizontalGradient(
-                    colors = listOf(palette.accentPrimary, palette.accentSecondary)
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .clip(CircleShape)
-                        .background(ctaGradient)
-                        .clickable(enabled = !state.serviceState.isSyncing) { onSyncFromIp() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        if (state.serviceState.isSyncing) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                strokeWidth = 2.2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = if (isChinese) "正在解析出口 IP 并同步..." else "Detecting Exit IP & Syncing...",
-                                color = Color.White,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Sync,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (isChinese) "一键按 IP 同步定位与时区" else "Sync Location & Timezone by IP",
-                                color = Color.White,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-
-                AnimatedVisibility(visible = state.serviceState.isRunning) {
-                    GlassPill(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        onClick = onRestore
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Restore,
-                                contentDescription = null,
-                                tint = palette.dangerColor,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = if (isChinese) "停止模拟并还原真实定位与自动时区" else "Stop & Restore Real GPS & Auto Timezone",
-                                color = palette.textPrimary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -696,14 +673,12 @@ private fun TelemetryCell(
     val palette = LocalAtmospherePalette.current
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.pillContainer)
-            .padding(horizontal = 11.dp, vertical = 7.dp)
+            .padding(vertical = 3.dp)
     ) {
         Text(
             text = label,
             color = palette.textSecondary,
-            fontSize = 10.5.sp,
+            fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -711,9 +686,10 @@ private fun TelemetryCell(
         TabularText(
             text = value,
             color = valueColor ?: palette.textPrimary,
-            fontSize = if (compact) 11.sp else 12.5.sp,
+            fontSize = if (compact) 12.sp else 14.sp,
             fontWeight = FontWeight.SemiBold,
-            lineHeight = 14.sp
+            lineHeight = 18.sp,
+            maxLines = 2
         )
     }
 }
@@ -733,12 +709,12 @@ private fun QuickToggleChip(
         palette.pillContainer
     }
     GlassPill(
-        modifier = modifier.height(38.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         containerColor = bg,
         onClick = onClick
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -752,9 +728,10 @@ private fun QuickToggleChip(
             Text(
                 text = label,
                 color = if (active) palette.accentPrimary else palette.textPrimary,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
