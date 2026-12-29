@@ -12,7 +12,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -156,7 +161,10 @@ fun GlassCard(
 ) {
     val palette = LocalAtmospherePalette.current
     val shape = RoundedCornerShape(cornerRadius)
-    val fill = if (elevated) palette.glassElevatedFill else palette.glassFill
+    val glass = if (elevated) palette.glassElevatedFill else palette.glassFill
+    val fill = if (palette.isNightSky) {
+        lerp(palette.skyMid, Color.White, if (elevated) 0.075f else 0.04f).copy(alpha = 0.88f)
+    } else glass
     val borderBrush = Brush.verticalGradient(
         colors = listOf(palette.glassBorderTop, palette.glassBorderBottom)
     )
@@ -169,9 +177,16 @@ fun GlassCard(
 
     Column(
         modifier = modifier
+            .shadow(
+                elevation = if (elevated) 6.dp else 2.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = palette.skyTop.copy(alpha = if (elevated) 0.22f else 0.12f),
+                spotColor = palette.skyTop.copy(alpha = if (elevated) 0.28f else 0.16f)
+            )
             .clip(shape)
             .background(fill)
-            .border(BorderStroke(1.dp, borderBrush), shape)
+            .border(BorderStroke(0.75.dp, borderBrush), shape)
             .then(clickableMod),
         content = content
     )
@@ -192,7 +207,7 @@ fun GlassPill(
         ),
         shape = shape,
         color = containerColor ?: palette.pillContainer,
-        border = BorderStroke(1.dp, palette.glassBorderTop.copy(alpha = 0.55f))
+        border = BorderStroke(0.75.dp, palette.glassBorderTop.copy(alpha = 0.16f))
     ) {
         Box(contentAlignment = Alignment.Center) {
             content()
@@ -239,10 +254,10 @@ fun SolarArcIndicator(
             .fillMaxWidth()
             .height(28.dp)
     ) {
-        val leftX = 12f
-        val rightX = size.width - 12f
-        val horizonY = size.height - 8f
-        val peakY = 6f
+        val leftX = 8.dp.toPx()
+        val rightX = size.width - leftX
+        val horizonY = size.height - 6.dp.toPx()
+        val peakY = 6.dp.toPx()
         val ctrlX = size.width / 2f
         val ctrlY = 2f * peakY - horizonY
 
@@ -251,8 +266,8 @@ fun SolarArcIndicator(
             color = palette.textSecondary.copy(alpha = 0.25f),
             start = Offset(leftX, horizonY),
             end = Offset(rightX, horizonY),
-            strokeWidth = 1.5f,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+            strokeWidth = 0.6.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()), 0f)
         )
 
         // Full arc background
@@ -263,7 +278,7 @@ fun SolarArcIndicator(
         drawPath(
             path = fullPath,
             color = palette.textSecondary.copy(alpha = 0.22f),
-            style = Stroke(width = 2.5f, cap = StrokeCap.Round)
+            style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round)
         )
 
         // Active path sampled up to progress
@@ -273,30 +288,24 @@ fun SolarArcIndicator(
 
         val activePath = Path().apply {
             moveTo(leftX, horizonY)
-            val steps = 24
-            for (i in 1..steps) {
-                val st = (t * i) / steps
-                val px = (1 - st) * (1 - st) * leftX + 2 * (1 - st) * st * ctrlX + st * st * rightX
-                val py = (1 - st) * (1 - st) * horizonY + 2 * (1 - st) * st * ctrlY + st * st * horizonY
-                lineTo(px, py)
-            }
+            quadraticTo(leftX + t * (ctrlX - leftX), horizonY + t * (ctrlY - horizonY), sunX, sunY)
         }
         drawPath(
             path = activePath,
             color = palette.accentPrimary.copy(alpha = 0.85f),
-            style = Stroke(width = 3.2f, cap = StrokeCap.Round)
+            style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
         )
 
         // Celestial orb
         val orbColor = if (solarState.isDaylight) palette.celestialCore else palette.accentSecondary
         drawCircle(
             color = orbColor.copy(alpha = 0.35f),
-            radius = 12f,
+            radius = 8.dp.toPx(),
             center = Offset(sunX, sunY)
         )
         drawCircle(
             color = orbColor,
-            radius = 5.5f,
+            radius = 3.5.dp.toPx(),
             center = Offset(sunX, sunY)
         )
     }
@@ -331,12 +340,14 @@ fun FloatingGlassDock(
                 )
             )
             .navigationBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 10.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .selectableGroup()
+                .shadow(8.dp, dockShape)
                 .clip(dockShape)
                 .background(dockFill)
                 .border(
@@ -354,7 +365,7 @@ fun FloatingGlassDock(
                 val selected = selectedTab == index
                 val pillColor by animateColorAsState(
                     targetValue = if (selected) {
-                        palette.accentPrimary.copy(alpha = if (palette.isNightSky) 0.24f else 0.14f)
+                        palette.accentPrimary.copy(alpha = 0.12f)
                     } else {
                         Color.Transparent
                     },
@@ -372,17 +383,15 @@ fun FloatingGlassDock(
                         .weight(1f)
                         .clip(RoundedCornerShape(26.dp))
                         .background(pillColor)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { onSelectTab(index) }
-                        .padding(vertical = 10.dp, horizontal = 8.dp),
+                        .selectable(selected = selected, role = Role.Tab) { onSelectTab(index) }
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 3.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = icon,
-                        contentDescription = label,
+                        contentDescription = null,
                         tint = contentColor,
                         modifier = Modifier.size(19.dp)
                     )

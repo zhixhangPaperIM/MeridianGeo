@@ -4,13 +4,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -24,6 +29,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +38,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,9 +48,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.meridian.geotz.core.model.AppSettings
@@ -53,7 +63,6 @@ import io.meridian.geotz.core.model.ProxyType
 import io.meridian.geotz.core.model.ThemeMode
 import io.meridian.geotz.ui.MeridianUiState
 import io.meridian.geotz.ui.theme.GlassCard
-import io.meridian.geotz.ui.theme.GlassPill
 import io.meridian.geotz.ui.theme.LocalAtmospherePalette
 import io.meridian.geotz.ui.theme.TabularText
 import kotlin.math.roundToInt
@@ -84,15 +93,18 @@ fun SettingsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 108.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Text(
                 text = if (isChinese) "控制台" else "Console",
                 color = palette.textPrimary,
-                fontSize = 24.sp,
+                modifier = Modifier.semantics { heading() },
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -102,20 +114,15 @@ fun SettingsScreen(
             GlassCard(cornerRadius = 24.dp, elevated = true) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(
-                                text = if (isChinese) "混合权限引擎诊断" else "Hybrid Privilege Diagnostics",
-                                color = palette.textPrimary,
-                                fontSize = 15.5.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            ConsoleHeading(if (isChinese) "权限诊断" else "Permissions")
                             Text(
                                 text = when (diag.activeMode) {
                                     PrivilegeMode.ROOT -> if (isChinese) "当前使用 Root (su) 引擎" else "Active: Root (su)"
@@ -123,26 +130,25 @@ fun SettingsScreen(
                                     PrivilegeMode.STANDARD -> if (isChinese) "当前为免 Root 标准模式" else "Active: Standard Fallback"
                                 },
                                 color = palette.accentPrimary,
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
                             )
                         }
-                        GlassPill(onClick = onRefreshDiagnostics) {
+                        TextButton(onClick = onRefreshDiagnostics) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     Icons.Rounded.Refresh,
                                     contentDescription = null,
                                     tint = palette.textPrimary,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = if (isChinese) "检测" else "Probe",
                                     color = palette.textPrimary,
-                                    fontSize = 12.sp
+                                    fontSize = 13.sp
                                 )
                             }
                         }
@@ -211,12 +217,11 @@ fun SettingsScreen(
                     )
 
                     if (diag.activeMode == PrivilegeMode.STANDARD) {
-                        GlassPill(
+                        TextButton(
                             modifier = Modifier.fillMaxWidth(),
                             onClick = onOpenDateTimeSettings
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -229,7 +234,7 @@ fun SettingsScreen(
                                 Text(
                                     text = if (isChinese) "快捷打开系统「日期与时间」设置" else "Open System Date & Time Settings",
                                     color = palette.textPrimary,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -244,14 +249,9 @@ fun SettingsScreen(
             GlassCard(cornerRadius = 24.dp) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = if (isChinese) "后台监听与真实感微漂移" else "Automation & GPS Micro-Drift",
-                        color = palette.textPrimary,
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    ConsoleHeading(if (isChinese) "自动化与 GPS 漂移" else "Automation & GPS drift")
 
                     SettingToggleRow(
                         title = if (isChinese) "后台监听网络/VPN 变化" else "Watch Network / VPN Changes",
@@ -277,14 +277,15 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
                                 text = if (isChinese) "漂移半径" else "Drift Radius",
                                 color = palette.textPrimary,
-                                fontSize = 13.sp
+                                fontSize = 14.sp
                             )
                             TabularText(
                                 text = "${settings.driftRadiusMeters.roundToInt()} m",
                                 color = palette.accentPrimary,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -308,14 +309,15 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
                                 text = if (isChinese) "定位推送间隔" else "Push Interval",
                                 color = palette.textPrimary,
-                                fontSize = 13.sp
+                                fontSize = 14.sp
                             )
                             TabularText(
                                 text = "${settings.updateIntervalSec} s",
                                 color = palette.accentPrimary,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -340,8 +342,8 @@ fun SettingsScreen(
                             "Tip: Edit Android Quick Settings to add the 'Meridian Sync' tile for 1-tap toggle."
                         },
                         color = palette.textSecondary,
-                        fontSize = 11.5.sp,
-                        lineHeight = 16.sp
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
                     )
                 }
             }
@@ -352,22 +354,19 @@ fun SettingsScreen(
             GlassCard(cornerRadius = 24.dp) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = if (isChinese) "IP 地理源与网络代理" else "IP Providers & Proxy",
-                            color = palette.textPrimary,
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight.SemiBold
+                        ConsoleHeading(
+                            text = if (isChinese) "IP 来源与代理" else "IP sources & proxy",
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
                         )
-                        GlassPill(onClick = onRunBenchmarks) {
+                        TextButton(onClick = onRunBenchmarks) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 if (state.isBenchmarking) {
@@ -381,14 +380,14 @@ fun SettingsScreen(
                                         Icons.Rounded.Speed,
                                         contentDescription = null,
                                         tint = palette.accentPrimary,
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = if (isChinese) "节点测速" else "Benchmark",
                                     color = palette.textPrimary,
-                                    fontSize = 12.sp
+                                    fontSize = 13.sp
                                 )
                             }
                         }
@@ -409,25 +408,24 @@ fun SettingsScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                         Text(
                                             text = b.providerName,
                                             color = palette.textPrimary,
-                                            fontSize = 12.sp,
+                                            fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                         Text(
                                             text = if (b.success) "${b.ip} · ${b.summary}" else (b.error ?: "Failed"),
                                             color = palette.textSecondary,
-                                            fontSize = 11.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            fontSize = 13.sp,
+                                            lineHeight = 19.sp
                                         )
                                     }
                                     TabularText(
                                         text = if (b.success) "${b.latencyMs}ms" else "ERR",
                                         color = if (b.success) palette.positiveColor else palette.dangerColor,
-                                        fontSize = 12.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -447,7 +445,7 @@ fun SettingsScreen(
                     Text(
                         text = if (isChinese) "网络通道 / 本地代理" else "Proxy Mode",
                         color = palette.textSecondary,
-                        fontSize = 12.sp
+                        fontSize = 13.sp
                     )
                     SegmentedChips(
                         options = listOf(
@@ -499,9 +497,12 @@ fun SettingsScreen(
                         label = { Text(if (isChinese) "IPinfo Token (可选)" else "IPinfo Token (Optional)") }
                     )
 
-                    GlassPill(
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = palette.accentPrimary.copy(alpha = 0.18f),
+                    TextButton(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.textButtonColors(
+                            containerColor = palette.accentPrimary.copy(alpha = 0.12f)
+                        ),
                         onClick = {
                             val port = proxyPortInput.toIntOrNull()?.coerceIn(1, 65535) ?: 7890
                             onUpdateSettings {
@@ -518,9 +519,9 @@ fun SettingsScreen(
                         Text(
                             text = if (isChinese) "保存网络与接口设置" else "Save Network Settings",
                             color = palette.accentPrimary,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(vertical = 10.dp)
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -532,14 +533,9 @@ fun SettingsScreen(
             GlassCard(cornerRadius = 24.dp) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = if (isChinese) "外观与天象" else "Appearance & Atmosphere",
-                        color = palette.textPrimary,
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    ConsoleHeading(if (isChinese) "外观与天象" else "Appearance & atmosphere")
 
                     SegmentedChips(
                         options = listOf(
@@ -563,7 +559,7 @@ fun SettingsScreen(
                     Text(
                         text = if (isChinese) "地图底图风格" else "Map Style",
                         color = palette.textSecondary,
-                        fontSize = 12.sp
+                        fontSize = 13.sp
                     )
                     SegmentedChips(
                         options = listOf(
@@ -582,6 +578,18 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun ConsoleHeading(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier.semantics { heading() },
+        color = LocalAtmospherePalette.current.textPrimary,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+        fontWeight = FontWeight.SemiBold
+    )
+}
+
+@Composable
 private fun DiagRow(
     label: String,
     status: String,
@@ -593,9 +601,7 @@ private fun DiagRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.pillContainer)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -614,28 +620,24 @@ private fun DiagRow(
                 Text(
                     text = label,
                     color = palette.textPrimary,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = status,
                     color = palette.textSecondary,
-                    fontSize = 11.5.sp
+                    fontSize = 13.sp
                 )
             }
         }
 
         if (actionText != null && onAction != null) {
-            GlassPill(
-                containerColor = palette.accentPrimary.copy(alpha = 0.2f),
-                onClick = onAction
-            ) {
+            TextButton(onClick = onAction) {
                 Text(
                     text = actionText,
                     color = palette.accentPrimary,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -659,15 +661,15 @@ private fun SettingToggleRow(
             Text(
                 text = title,
                 color = palette.textPrimary,
-                fontSize = 13.5.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 color = palette.textSecondary,
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp
+                fontSize = 13.sp,
+                lineHeight = 19.sp
             )
         }
         Switch(
@@ -688,36 +690,54 @@ private fun <T> SegmentedChips(
     onSelect: (T) -> Unit
 ) {
     val palette = LocalAtmospherePalette.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.pillContainer)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        options.forEach { (value, label) ->
-            val isSelected = value == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(
-                        if (isSelected) palette.accentPrimary.copy(alpha = if (palette.isNightSky) 0.30f else 0.16f)
-                        else Color.Transparent
-                    )
-                    .clickable { onSelect(value) }
-                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    color = if (isSelected) palette.accentPrimary else palette.textSecondary,
-                    fontSize = 11.5.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val optionWidth = maxWidth / options.size / LocalDensity.current.fontScale
+        val columns = when {
+            optionWidth >= 80.dp -> options.size
+            options.size == 4 && optionWidth >= 40.dp -> 2
+            options.size == 3 && optionWidth >= 68.dp -> 3
+            else -> 1
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(palette.pillContainer)
+                .padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            options.chunked(columns).forEach { group ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    group.forEach { (value, label) ->
+                        val isSelected = value == selected
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isSelected) palette.accentPrimary.copy(alpha = if (palette.isNightSky) 0.24f else 0.12f)
+                                    else Color.Transparent
+                                )
+                                .clickable { onSelect(value) }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (isSelected) palette.accentPrimary else palette.textSecondary,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
             }
         }
     }
